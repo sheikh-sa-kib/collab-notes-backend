@@ -4,7 +4,6 @@ FROM node:22-alpine
 WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/sync/package.json apps/sync/
-COPY apps/web/package.json apps/web/
 COPY packages/shared/package.json packages/shared/
 # shortcut: devDependencies kept because the server runs TypeScript through tsx; bundle with esbuild to slim it
 RUN npm ci -w apps/sync -w packages/shared --include-workspace-root --no-audit --no-fund && npm cache clean --force

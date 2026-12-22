@@ -9,30 +9,22 @@
   "scripts": {
     "up": "docker compose up -d",
     "down": "docker compose down",
-    "reset": "npm run down && npm run up && npm run migrate && npm run seed && npm run verify:integrity",
-    "dev": "concurrently -n \"web,sync\" -c \"blue,green\" \"npm run dev:web\" \"npm run dev:sync\"",
-    "dev:web": "npm run dev --workspace=apps/web",
-    "dev:sync": "npm run dev --workspace=apps/sync",
-    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/web && npm run build --workspace=apps/sync",
+    "dev": "npm run dev --workspace=apps/sync",
+    "build": "npm run build --workspace=packages/shared && npm run build --workspace=apps/sync",
     "migrate": "tsx apps/web/scripts/migrate.ts up",
     "migrate:down": "tsx apps/web/scripts/migrate.ts down",
     "seed": "tsx apps/web/scripts/seed.ts",
-    "verify:integrity": "tsx apps/web/scripts/verify-integrity.ts",
     "test": "vitest run",
-    "test:crdt": "vitest run --dir apps/web/tests/crdt",
     "test:socket": "vitest run --dir apps/sync/tests",
-    "test:api": "vitest run --dir apps/web/tests/api",
-    "test:presence": "vitest run --dir apps/web/tests/presence",
-    "test:offline": "vitest run --dir apps/web/tests/offline",
-    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/web && npm run typecheck --workspace=apps/sync",
-    "lint": "npm run lint --workspace=apps/web",
-    "verify": "npm run typecheck && npm run test:crdt && npm run test:socket && npm run test:api && npm run test:presence && npm run test:offline && npm run verify:integrity"
+    "typecheck": "npm run typecheck --workspace=packages/shared && npm run typecheck --workspace=apps/sync",
+    "verify": "npm run typecheck && npm test"
   },
   "devDependencies": {
     "concurrently": "^9.1.2",
     "dotenv": "^16.4.7",
     "tsx": "^4.19.3",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.7"
+    "vitest": "^3.0.7",
+    "argon2": "^0.41.1"
   }
 }

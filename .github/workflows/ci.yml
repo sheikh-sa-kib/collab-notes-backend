@@ -32,8 +32,6 @@ jobs:
       - run: npm run migrate
       - run: npm run seed
       - run: npm test
-      - run: npm run verify:integrity
-      - run: npm -w apps/web run build
 
   docker:
     runs-on: ubuntu-24.04
@@ -41,5 +39,4 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: docker build -f apps/sync/Dockerfile -t marginalia-sync:ci .
-      - run: docker build -f apps/web/Dockerfile -t marginalia-web:ci .
       - run: cp .env.prod.example .env.prod && docker compose -f compose.prod.yaml --env-file .env.prod config --quiet

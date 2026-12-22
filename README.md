@@ -1,3 +1,5 @@
+> Backend repository. The matching frontend is in `collab-notes-frontend`.
+
 # Marginalia — Real-Time Collaborative Notes & Living Manuscript
 
 > **Marginalia** is a local-first collaborative writing platform built on Conflict-Free Replicated Data Types (CRDTs), native binary WebSockets, and a light manuscript aesthetic. It features an asymmetric living margin presence rail, sub-16ms local keystroke rendering, and deterministic offline convergence.
