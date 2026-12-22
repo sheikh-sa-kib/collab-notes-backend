@@ -12,6 +12,8 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 dotenv.config();
 
 const PORT = parseInt(process.env.PORT || '4100', 10);
+// /metrics and /debug/rooms name documents and users; a hosted server is reachable by anyone
+const exposeDiagnostics = process.env.NODE_ENV !== 'production';
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url || '/', `http://${req.headers.host}`);
@@ -22,13 +24,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/metrics') {
+  if (req.method === 'GET' && url.pathname === '/metrics' && exposeDiagnostics) {
     res.writeHead(200, { 'Content-Type': 'text/plain; version=0.0.4' });
     res.end(metrics.formatPrometheus());
     return;
   }
 
-  if (req.method === 'GET' && url.pathname === '/debug/rooms') {
+  if (req.method === 'GET' && url.pathname === '/debug/rooms' && exposeDiagnostics) {
     res.writeHead(200, { 'Content-Type': 'application/json' });
     res.end(JSON.stringify(rooms.getDebugInfo(), null, 2));
     return;

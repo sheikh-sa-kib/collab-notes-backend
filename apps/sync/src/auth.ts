@@ -10,6 +10,8 @@ dotenv.config();
 
 const connectionString = process.env.DATABASE_URL || 'postgres://marg:marg@localhost:5434/marginalia';
 export const db = new pg.Pool({ connectionString, max: 15 });
+// An idle connection dropped by the database host must not crash the server
+db.on('error', (err) => console.error('[DB] Idle connection lost:', err.message));
 
 // No fallback: with a guessable default, anyone could forge a ticket naming any member's userId
 const ticketSecretString = process.env.SOCKET_TICKET_SECRET;
