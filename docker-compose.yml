@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:18-alpine
+    container_name: marginalia-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: marg
+      POSTGRES_PASSWORD: marg
+      POSTGRES_DB: marginalia
+    ports:
+      - "5434:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marg -d marginalia"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  postgres_data:

@@ -1,0 +1,45 @@
+name: CI
+on:
+  pull_request: {}
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-marginalia-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env: { POSTGRES_USER: marg, POSTGRES_PASSWORD: marg, POSTGRES_DB: marginalia }
+        ports: ["5434:5432"]
+        options: --health-cmd "pg_isready -U marg" --health-interval 3s --health-retries 20
+    env:
+      DATABASE_URL: postgres://marg:marg@localhost:5434/marginalia
+      SOCKET_TICKET_SECRET: ci-only-ticket-secret-ci-only-ticket-secret
+      INTERNAL_API_SECRET: ci-only-internal-secret-ci-only-internal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run migrate
+      - run: npm run seed
+      - run: npm test
+      - run: npm run verify:integrity
+      - run: npm -w apps/web run build
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f apps/sync/Dockerfile -t marginalia-sync:ci .
+      - run: docker build -f apps/web/Dockerfile -t marginalia-web:ci .
+      - run: cp .env.prod.example .env.prod && docker compose -f compose.prod.yaml --env-file .env.prod config --quiet

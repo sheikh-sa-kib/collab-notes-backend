@@ -1,0 +1,81 @@
+# Needs the shared `edge` network and Caddy. Postgres publishes NO ports.
+name: marginalia
+
+x-app-db: &app-db postgresql://${APP_DB_USER:-marginalia_app}:${APP_DB_PASSWORD:?set APP_DB_PASSWORD}@postgres:5432/marginalia
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: marginalia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: marginalia
+      APP_DB_USER: ${APP_DB_USER:-marginalia_app}
+      APP_DB_PASSWORD: ${APP_DB_PASSWORD}
+    command: ["postgres", "-c", "shared_buffers=128MB", "-c", "max_connections=60"]
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./infra/postgres/10-app-role.sh:/docker-entrypoint-initdb.d/10-app-role.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U marginalia -d marginalia"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [internal]
+    mem_limit: 512m
+
+  migrate:
+    build: &sync-build { context: ., dockerfile: apps/sync/Dockerfile }
+    image: marginalia-sync:latest
+    working_dir: /app/apps/web
+    command: ["node", "--import", "tsx", "scripts/migrate.ts", "up"]
+    environment:
+      DATABASE_URL: postgresql://marginalia:${POSTGRES_PASSWORD}@postgres:5432/marginalia
+    depends_on:
+      postgres: { condition: service_healthy }
+    networks: [internal]
+    restart: "no"
+
+  sync:
+    build: *sync-build
+    image: marginalia-sync:latest
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "4100"
+      LOG_LEVEL: info
+      DATABASE_URL: *app-db
+      SOCKET_TICKET_SECRET: ${SOCKET_TICKET_SECRET:?set SOCKET_TICKET_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks:
+      internal: {}
+      edge: { aliases: [marginalia-sync] }
+    stop_grace_period: 30s # lets the server flush pending Yjs updates before exit
+    mem_limit: 384m
+
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile }
+    image: marginalia-web:latest
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: *app-db
+      SOCKET_TICKET_SECRET: ${SOCKET_TICKET_SECRET}
+      INTERNAL_API_SECRET: ${INTERNAL_API_SECRET}
+      SYNC_INTERNAL_URL: http://sync:4100
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    networks:
+      internal: {}
+      edge: { aliases: [marginalia-web] }
+    mem_limit: 384m
+
+volumes:
+  pgdata:
+
+networks:
+  internal: {}
+  edge:
+    external: true
